@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hexagonal Minesweeper</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #fff;
+            overflow: auto;
+            padding: 20px;
+        }
+
+        .game-container {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.5), 0 0 40px rgba(15, 52, 96, 0.3);
+            backdrop-filter: blur(10px);
+            max-width: 95vw;
+        }
+
+        .title {
+            text-align: center;
+            font-size: 2.2rem;
+            font-weight: 800;
+            margin-bottom: 20px;
+            background: linear-gradient(90deg, #ff6b6b, #feca57, #48dbfb, #ff9ff3);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: 2px;
+        }
+
+        .controls {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .difficulty-btn {
+            padding: 10px 20px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            letter-spacing: 1px;
+        }
+
+        .difficulty-btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .difficulty-btn.active {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-color: #667eea;
+            box-shadow: 0 4px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .flag-mode-btn {
+            padding: 8px 16px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            letter-spacing: 1px;
+        }
+
+        .flag-mode-btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .flag-mode-btn.active {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            border-color: #e74c3c;
+            box-shadow: 0 4px 20px rgba(231, 76, 60, 0.4);
+        }
+
+        .status-bar {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 25px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 8px 16px;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .status-item .icon {
+            font-size: 1.3rem;
+        }
+
+        .timer-value {
+            color: #48dbfb;
+            font-variant-numeric: tabular-nums;
+            min-width: 35px;
+        }
+
+        .mines-value {
+            color: #ff6b6b;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .reset-btn {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.08);
+            font-size: 1.4rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .reset-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: rotate(180deg);
+        }
+
+        .grid-wrapper {
+            display: flex;
+            justify-content: center;
+        }
+
+        .hex-container {
+            position: relative;
+            margin: 0 auto;
+        }
+
+        .hex {
+            position: absolute;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            transition: transform 0.15s ease;
+        }
+
+        .hex .hex-bg {
+            position: absolute;
+            top: 1.5px;
+            left: 1.5px;
+            right: 1.5px;
+            bottom: 1.5px;
+            clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+            background: linear-gradient(145deg, #3a3a5c, #2a2a4a);
+            transition: background 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .hex.hidden:hover .hex-bg {
+            background: linear-gradient(145deg, #4a4a6c, #3a3a5a);
+        }
+
+        .hex.hidden:hover {
+            transform: scale(1.06);
+            z-index: 10;
+        }
+
+        .hex.hidden:active {
+            transform: scale(0.95);
+        }
+
+        .hex.revealed .hex-bg {
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        .hex.revealed {
+            cursor: default;
+        }
+
+        .hex.flagged .hex-bg {
+            background: linear-gradient(145deg, #3a3a5c, #2a2a4a);
+        }
+
+        .hex.mine-hit .hex-bg {
+            background: #e74c3c !important;
+        }
+
+        .hex.mine-hit {
+            animation: explode 0.4s ease;
+        }
+
+        .hex.mine-revealed .hex-bg {
+            background: rgba(231, 76, 60, 0.2) !important;
+        }
+
+        .hex .content {
+            position: relative;
+            z-index: 2;
+            font-weight: 800;
+            animation: popIn 0.2s ease forwards;
+        }
+
+        @keyframes explode {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.35); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0); opacity: 0; }
+            70% { transform: scale(1.2); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .num-1 { color: #48dbfb; }
+        .num-2 { color: #1dd1a1; }
+        .num-3 { color: #ff6b6b; }
+        .num-4 { color: #a29bfe; }
+        .num-5 { color: #fd79a8; }
+        .num-6 { color: #00cec9; }
+
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+            backdrop-filter: blur(5px);
+        }
+
+        .overlay.show {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .overlay-content {
+            text-align: center;
+            animation: slideUp 0.6s ease;
+        }
+
+        @keyframes slideUp {
+            0% { transform: translateY(50px); opacity: 0; }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+
+        .overlay-message {
+            font-size: 4rem;
+            font-weight: 900;
+            margin-bottom: 20px;
+            text-shadow: 0 0 30px currentColor;
+        }
+
+        .overlay-message.death {
+            color: #e74c3c;
+        }
+
+        .overlay-message.win {
+            color: #2ecc71;
+        }
+
+        .overlay-sub {
+            font-size: 1.2rem;
+            color: rgba(255, 255, 255, 0.7);
+            margin-bottom: 30px;
+        }
+
+        .overlay-btn {
+            padding: 14px 35px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: #fff;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+        }
+
+        .overlay-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.5);
+        }
+
+        .hint {
+            text-align: center;
+            margin-top: 15px;
+            font-size: 0.8rem;
+            color: rgba(255, 255, 255, 0.4);
+        }
+
+        @media (max-width: 700px) {
+            .game-container {
+                padding: 15px;
+            }
+            .title {
+                font-size: 1.5rem;
+            }
+            .overlay-message {
+                font-size: 2.5rem;
+            }
+            .controls {
+                gap: 8px;
+            }
+            .difficulty-btn {
+                padding: 8px 12px;
+                font-size: 0.75rem;
+            }
+            .flag-mode-btn {
+                padding: 6px 12px;
+                font-size: 0.75rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1 class="title">💣 HEX MINESWEEPER</h1>
+
+        <div class="controls">
+            <button class="difficulty-btn active" onclick="setDifficulty('easy', this)">EASY 4</button>
+            <button class="difficulty-btn" onclick="setDifficulty('medium', this)">MEDIUM 6</button>
+            <button class="difficulty-btn" onclick="setDifficulty('hard', this)">HARD 10</button>
+            <button class="flag-mode-btn" id="flagModeBtn" onclick="toggleFlagMode(this)">🚩 Flag Mode</button>
+        </div>
+
+        <div class="status-bar">
+            <div class="status-item">
+                <span class="icon">⏱️</span>
+                <span class="timer-value" id="timer">0</span>
+                <span>sec</span>
+            </div>
+            <div class="status-item">
+                <span class="icon">💣</span>
+                <span class="mines-value" id="minesLeft">0</span>
+                <span>mines</span>
+            </div>
+            <button class="reset-btn" id="resetBtn" onclick="resetGame()" title="New Game">😊</button>
+        </div>
+
+        <div class="grid-wrapper">
+            <div class="hex-container" id="hexContainer"></div>
+        </div>
+
+        <p class="hint">Left-click to reveal • Right-click to flag • Tap "Flag Mode" on mobile</p>
+    </div>
+
+    <div class="overlay" id="overlay">
+        <div class="overlay-content">
+            <div class="overlay-message" id="overlayMessage"></div>
+            <div class="overlay-sub" id="overlaySub"></div>
+            <button class="overlay-btn" onclick="resetGame()">Play Again</button>
+        </div>
+    </div>
+
+    <script>
+        let N = 4;
+        let hexSize = 26;
+        let hexes = [];
+        let hexMap = {};
+        let totalMines = 0;
+        let totalSafe = 0;
+        let revealedCount = 0;
+        let gameStarted = false;
+        let gameOver = false;
+        let seconds = 0;
+        let timerInterval = null;
+        let currentDifficulty = 'easy';
+        let flagMode = false;
+
+        const DIFFICULTIES = {
+            easy:   { N: 4,  size: 26 },
+            medium: { N: 6,  size: 22 },
+            hard:   { N: 10, size: 17 }
+        };
+
+        const HEX_DIRS = [[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]];
+
+        function hexKey(q, r) {
+            return q + ',' + r;
+        }
+
+        function generateHexCoords(N) {
+            const coords = [];
+            for (let q = -(N - 1); q <= N - 1; q++) {
+                const rMin = Math.max(-(N - 1), -q - (N - 1));
+                const rMax = Math.min(N - 1, -q + (N - 1));
+                for (let r = rMin; r <= rMax; r++) {
+                    coords.push({ q: q, r: r });
+                }
+            }
+            return coords;
+        }
+
+        function getNeighbors(q, r) {
+            const neighbors = [];
+            for (const [dq, dr] of HEX_DIRS) {
+                const nq = q + dq;
+                const nr = r + dr;
+                const hex = hexMap[hexKey(nq, nr)];
+                if (hex) neighbors.push(hex);
+            }
+            return neighbors;
+        }
+
+        function toggleFlagMode(btn) {
+            flagMode = !flagMode;
+            btn.classList.toggle('active', flagMode);
+        }
+
+        function setDifficulty(diff, btn) {
+            currentDifficulty = diff;
+            document.querySelectorAll('.difficulty-btn').forEach(function(b) {
+                b.classList.remove('active');
+            });
+            if (btn) {
+                btn.classList.add('active');
+            }
+            resetGame();
+        }
+
+        function resetGame() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            seconds = 0;
+            document.getElementById('timer').textContent = '0';
+            document.getElementById('overlay').classList.remove('show');
+            document.getElementById('resetBtn').textContent = '\u{1F60A}';
+            flagMode = false;
+            document.getElementById('flagModeBtn').classList.remove('active');
+
+            const diff = DIFFICULTIES[currentDifficulty];
+            N = diff.N;
+            hexSize = diff.size;
+            totalMines = Math.round((3 * N * N - 3 * N + 1) / 5);
+            revealedCount = 0;
+            gameStarted = false;
+            gameOver = false;
+
+            buildGrid();
+            document.getElementById('minesLeft').textContent = totalMines;
+        }
+
+        function buildGrid() {
+            const container = document.getElementById('hexContainer');
+            container.innerHTML = '';
+            hexes = [];
+            hexMap = {};
+
+            const coords = generateHexCoords(N);
+            const hexW = Math.sqrt(3) * hexSize;
+            const hexH = 2 * hexSize;
+
+            // Calculate bounds
+            let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+            const positions = {};
+            for (const coord of coords) {
+                const x = hexW * (coord.q + coord.r / 2);
+                const y = 1.5 * hexSize * coord.r;
+                positions[hexKey(coord.q, coord.r)] = { x: x, y: y };
+                minX = Math.min(minX, x - hexW / 2);
+                maxX = Math.max(maxX, x + hexW / 2);
+                minY = Math.min(minY, y - hexH / 2);
+                maxY = Math.max(maxY, y + hexH / 2);
+            }
+
+            const containerW = maxX - minX;
+            const containerH = maxY - minY;
+            container.style.width = containerW + 'px';
+            container.style.height = containerH + 'px';
+
+            const fontSize = Math.max(11, Math.floor(hexSize * 0.6));
+
+            for (const coord of coords) {
+                const key = hexKey(coord.q, coord.r);
+                const pos = positions[key];
+                const hex = {
+                    q: coord.q,
+                    r: coord.r,
+                    mine: false,
+                    revealed: false,
+                    flagged: false,
+                    adjacentMines: 0,
+                    el: null
+                };
+
+                const el = document.createElement('div');
+                el.className = 'hex hidden';
+                el.style.width = hexW + 'px';
+                el.style.height = hexH + 'px';
+                el.style.left = (pos.x - hexW / 2 - minX) + 'px';
+                el.style.top = (pos.y - hexH / 2 - minY) + 'px';
+                el.style.fontSize = fontSize + 'px';
+
+                const bg = document.createElement('div');
+                bg.className = 'hex-bg';
+                el.appendChild(bg);
+
+                el.addEventListener('click', function(e) {
+                    onCellClick(hex);
+                });
+                el.addEventListener('contextmenu', function(e) {
+                    e.preventDefault();
+                    onCellRightClick(hex);
+                });
+
+                container.appendChild(el);
+                hex.el = el;
+                hexes.push(hex);
+                hexMap[key] = hex;
+            }
+
+            totalSafe = hexes.length - totalMines;
+        }
+
+        function placeMines(safeHex) {
+            const safeSet = new Set();
+            safeSet.add(hexKey(safeHex.q, safeHex.r));
+            const neighbors = getNeighbors(safeHex.q, safeHex.r);
+            for (const nb of neighbors) {
+                safeSet.add(hexKey(nb.q, nb.r));
+            }
+
+            const candidates = hexes.filter(function(h) {
+                return !safeSet.has(hexKey(h.q, h.r));
+            });
+
+            // Fisher-Yates shuffle
+            for (let i = candidates.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                const tmp = candidates[i];
+                candidates[i] = candidates[j];
+                candidates[j] = tmp;
+            }
+
+            for (let i = 0; i < totalMines && i < candidates.length; i++) {
+                candidates[i].mine = true;
+            }
+
+            // If not enough candidates, place in remaining non-safe cells
+            if (totalMines > candidates.length) {
+                const remaining = hexes.filter(function(h) { return !h.mine && safeSet.has(hexKey(h.q, h.r)); });
+                for (let i = 0; i < (totalMines - candidates.length) && i < remaining.length; i++) {
+                    remaining[i].mine = true;
+                }
+            }
+
+            // Calculate adjacent mine counts
+            for (const hex of hexes) {
+                if (!hex.mine) {
+                    const nbs = getNeighbors(hex.q, hex.r);
+                    hex.adjacentMines = nbs.filter(function(nb) { return nb.mine; }).length;
+                }
+            }
+
+            // Recalculate totalSafe based on actual mine count
+            totalSafe = 0;
+            for (const hex of hexes) {
+                if (!hex.mine) totalSafe++;
+            }
+        }
+
+        function startTimer() {
+            if (timerInterval) return;
+            seconds = 0;
+            document.getElementById('timer').textContent = '0';
+            timerInterval = setInterval(function() {
+                seconds++;
+                document.getElementById('timer').textContent = seconds;
+            }, 1000);
+        }
+
+        function stopTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+        }
+
+        function onCellClick(hex) {
+            if (gameOver) return;
+            if (hex.revealed) return;
+
+            if (flagMode) {
+                hex.flagged = !hex.flagged;
+                updateHexDisplay(hex);
+                updateMinesCounter();
+                return;
+            }
+
+            if (hex.flagged) return;
+
+            if (!gameStarted) {
+                gameStarted = true;
+                placeMines(hex);
+                startTimer();
+            }
+
+            if (hex.mine) {
+                gameOver = true;
+                stopTimer();
+                revealAllMines(hex);
+                showOverlay(false);
+                return;
+            }
+
+            if (hex.adjacentMines === 0) {
+                floodFill(hex);
+            } else {
+                revealCell(hex);
+            }
+
+            checkWin();
+        }
+
+        function onCellRightClick(hex) {
+            if (gameOver) return;
+            if (hex.revealed) return;
+
+            hex.flagged = !hex.flagged;
+            updateHexDisplay(hex);
+            updateMinesCounter();
+        }
+
+        function revealCell(hex) {
+            if (hex.revealed) return;
+            hex.revealed = true;
+            revealedCount++;
+            updateHexDisplay(hex);
+        }
+
+        function floodFill(startHex) {
+            const stack = [startHex];
+
+            while (stack.length > 0) {
+                const hex = stack.pop();
+                if (hex.revealed) continue;
+                if (hex.flagged) continue;
+
+                hex.revealed = true;
+                revealedCount++;
+                updateHexDisplay(hex);
+
+                if (hex.adjacentMines === 0) {
+                    const nbs = getNeighbors(hex.q, hex.r);
+                    for (const nb of nbs) {
+                        if (!nb.revealed && !nb.flagged) {
+                            stack.push(nb);
+                        }
+                    }
+                }
+            }
+        }
+
+        function updateHexDisplay(hex) {
+            const el = hex.el;
+            el.classList.remove('hidden', 'flagged', 'revealed', 'mine-hit', 'mine-revealed');
+
+            // Remove any content
+            const existingContent = el.querySelector('.content');
+            if (existingContent) existingContent.remove();
+
+            if (hex.flagged && !hex.revealed) {
+                el.classList.add('hidden', 'flagged');
+                el.innerHTML += '<span class="content">\u{1F6A9}</span>';
+            } else if (hex.revealed) {
+                el.classList.add('revealed');
+                if (hex.mine) {
+                    el.innerHTML += '<span class="content">\u{1F4A3}</span>';
+                } else if (hex.adjacentMines > 0) {
+                    el.innerHTML += '<span class="content num-' + hex.adjacentMines + '">' + hex.adjacentMines + '</span>';
+                }
+            } else {
+                el.classList.add('hidden');
+            }
+        }
+
+        function updateMinesCounter() {
+            let flags = 0;
+            for (const hex of hexes) {
+                if (hex.flagged) flags++;
+            }
+            document.getElementById('minesLeft').textContent = totalMines - flags;
+        }
+
+        function revealAllMines(hitHex) {
+            for (const hex of hexes) {
+                if (hex.mine && !hex.flagged) {
+                    const el = hex.el;
+                    el.classList.remove('hidden', 'flagged');
+                    el.classList.add('revealed');
+                    const existingContent = el.querySelector('.content');
+                    if (existingContent) existingContent.remove();
+                    if (hex === hitHex) {
+                        el.classList.add('mine-hit');
+                    } else {
+                        el.classList.add('mine-revealed');
+                    }
+                    el.innerHTML += '<span class="content">\u{1F4A3}</span>';
+                }
+            }
+            // Show wrong flags
+            for (const hex of hexes) {
+                if (hex.flagged && !hex.mine) {
+                    const el = hex.el;
+                    const existingContent = el.querySelector('.content');
+                    if (existingContent) existingContent.remove();
+                    el.innerHTML += '<span class="content" style="color:#e74c3c;">\u274C</span>';
+                }
+            }
+            document.getElementById('resetBtn').textContent = '\u{1F635}';
+        }
+
+        function checkWin() {
+            if (revealedCount >= totalSafe) {
+                gameOver = true;
+                stopTimer();
+                showOverlay(true);
+                // Flag all unflagged mines
+                for (const hex of hexes) {
+                    if (hex.mine && !hex.flagged) {
+                        hex.flagged = true;
+                        const el = hex.el;
+                        el.classList.remove('hidden');
+                        el.classList.add('flagged');
+                        const existingContent = el.querySelector('.content');
+                        if (existingContent) existingContent.remove();
+                        el.innerHTML += '<span class="content">\u{1F6A9}</span>';
+                    }
+                }
+                document.getElementById('minesLeft').textContent = '0';
+                document.getElementById('resetBtn').textContent = '\u{1F60E}';
+            }
+        }
+
+        function showOverlay(won) {
+            const overlay = document.getElementById('overlay');
+            const msg = document.getElementById('overlayMessage');
+            const sub = document.getElementById('overlaySub');
+
+            if (won) {
+                msg.textContent = '\u{1F3C6} Level Completed!';
+                msg.className = 'overlay-message win';
+                sub.textContent = 'Cleared in ' + seconds + ' seconds!';
+            } else {
+                msg.textContent = '\u{1F480} You Died';
+                msg.className = 'overlay-message death';
+                sub.textContent = 'You survived ' + seconds + ' seconds. Try again!';
+            }
+
+            overlay.classList.add('show');
+        }
+
+        // Initialize
+        resetGame();
+    </script>
+</body>
+</html>
+
